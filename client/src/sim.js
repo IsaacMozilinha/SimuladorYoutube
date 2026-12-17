@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 
+const API_BASE = import.meta.env.VITE_API_URL || '';
+const WS_BASE = import.meta.env.VITE_WS_URL || `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}`;
+
 // Conexão única com o servidor do simulador (WebSocket) + ações via POST /api/acao
 export function useSim() {
   const [estado, setEstado] = useState(null);
@@ -10,8 +13,7 @@ export function useSim() {
     let parar = false;
     let timer;
     const conectar = () => {
-      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-      const ws = new WebSocket(`${proto}://${location.host}/ws`);
+      const ws = new WebSocket(`${WS_BASE}/ws`);
       wsRef.current = ws;
       ws.onopen = () => setConectado(true);
       ws.onmessage = (ev) => setEstado(JSON.parse(ev.data));
@@ -31,7 +33,7 @@ let avisar = () => {};
 export function definirAviso(fn) { avisar = fn; }
 
 export async function acao(tipo, dados = {}) {
-  const r = await fetch('/api/acao', {
+  const r = await fetch(`${API_BASE}/api/acao`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo, ...dados }),
   });
   const j = await r.json().catch(() => ({}));
@@ -40,7 +42,7 @@ export async function acao(tipo, dados = {}) {
 }
 
 export async function api(caminho, corpo) {
-  const r = await fetch(caminho, corpo === undefined ? undefined : {
+  const r = await fetch(`${API_BASE}${caminho}`, corpo === undefined ? undefined : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo),
   });
   return r.json();
