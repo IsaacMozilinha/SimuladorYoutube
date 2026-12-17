@@ -58,6 +58,8 @@ export default function Controle({ estado }) {
         </div>
       </section>
 
+      <BloqueioTela bloqueio={estado.bloqueio} noAr={noAr} />
+
       <div className="duas-colunas">
         <ChatManual noAr={noAr} />
         <PonteLiveMetria ponte={estado.ponte} />
@@ -106,6 +108,75 @@ function ConfigLive({ config }) {
       <label className="check"><input type="checkbox" checked={f.autoEncerrar} onChange={set('autoEncerrar')} /> Encerrar sozinho na duração prevista</label>
       <button className="btn azul">Salvar configuração</button>
     </form>
+  );
+}
+
+/** Bloqueio de tela: a "plataforma" derruba a sessão (por tempo ou na hora) e só o operador libera. */
+function BloqueioTela({ bloqueio: b, noAr }) {
+  const [media, setMedia] = useState(b.mediaMin);
+  const [modo, setModo] = useState(b.modo);
+  const [tipoAgora, setTipoAgora] = useState('aleatorio');
+  const sessoes = b.historico.filter((h) => h.sessaoDurouSeg != null && h.origem === 'automático');
+  const mediaReal = sessoes.length ? sessoes.reduce((s, h) => s + h.sessaoDurouSeg, 0) / sessoes.length : null;
+  return (
+    <section className="painel">
+      <h2>Bloqueio de tela <small>(sessão derrubada pela plataforma)</small></h2>
+      <p className="dica">
+        Simula o que acontece no TikTok: depois de alguns minutos a sessão cai e o Live Studio e o Painel da live viram uma
+        tela de login, de verificação ou de "desconectado", sem nenhum número. A live continua por trás (o Gabarito segue
+        gravando, com a coluna <code>telaBloqueada</code>). Só o operador libera, aqui embaixo, como o login que só uma pessoa faz.
+      </p>
+      <div className="bloqueio-status">
+        {b.ativo
+          ? <span className="tag-bloqueado">BLOQUEADA · {b.tipos[b.tipo]}</span>
+          : <span className="tag-liberado">Tela liberada</span>}
+        {b.ativo && <span className="relogio"><small>Bloqueada há</small>{duracao(b.bloqueadoHaSeg)}</span>}
+        {b.sessaoHaSeg != null && <span className="relogio"><small>Sessão atual</small>{duracao(b.sessaoHaSeg)}</span>}
+        {b.proximoEmSeg != null && <span className="relogio"><small>Próximo bloqueio em</small>{duracao(b.proximoEmSeg)}</span>}
+        {mediaReal != null && <span className="relogio"><small>Duração média das sessões</small>{duracao(mediaReal)}</span>}
+      </div>
+      <div className="linha botoes">
+        {b.ativo
+          ? <button className="btn azul" onClick={() => acao('desbloquear')}>🔓 Liberar (login do operador)</button>
+          : <>
+              <select value={tipoAgora} onChange={(e) => setTipoAgora(e.target.value)} aria-label="Tipo de bloqueio">
+                <option value="aleatorio">Tipo aleatório</option>
+                {Object.entries(b.tipos).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+              <button className="btn vermelho" disabled={!noAr} onClick={() => acao('bloquear', { modo: tipoAgora })}>🔒 Bloquear agora</button>
+            </>}
+      </div>
+      <form className="form-grid" onSubmit={(e) => { e.preventDefault(); acao('configBloqueio', { auto: b.auto, mediaMin: media, modo }); }}>
+        <label>Sessão dura em média (min)<input type="number" min="0.5" step="0.5" value={media} onChange={(e) => setMedia(e.target.value)} /></label>
+        <label>Tipo do bloqueio automático
+          <select value={modo} onChange={(e) => setModo(e.target.value)}>
+            <option value="aleatorio">Aleatório</option>
+            {Object.entries(b.tipos).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <button type="submit" className="btn">Salvar</button>
+        {b.auto
+          ? <button type="button" className="btn vermelho" onClick={() => acao('configBloqueio', { auto: false })}>Desligar bloqueio automático</button>
+          : <button type="button" className="btn azul" onClick={() => acao('configBloqueio', { auto: true, mediaMin: media, modo })}>Ligar bloqueio automático</button>}
+      </form>
+      <p className="dica">O tempo de cada sessão é sorteado entre 60% e 140% da média, em tempo real (não acelera com a velocidade da simulação).</p>
+      {b.historico.length > 0 && (
+        <div className="tabela-wrap">
+          <table className="tabela compacta">
+            <thead><tr><th>Início</th><th>Tempo da live</th><th>Tipo</th><th>Origem</th><th>Sessão durou</th><th>Ficou bloqueada</th></tr></thead>
+            <tbody>
+              {[...b.historico].reverse().map((h) => (
+                <tr key={h.inicio}>
+                  <td>{hora(h.inicio)}</td><td>{duracao(h.tLive)}</td><td>{b.tipos[h.tipo]}</td><td>{h.origem}</td>
+                  <td>{h.sessaoDurouSeg != null ? duracao(h.sessaoDurouSeg) : '—'}</td>
+                  <td>{h.bloqueadoSeg != null ? duracao(h.bloqueadoSeg) : 'ainda bloqueada'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 

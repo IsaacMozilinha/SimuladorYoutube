@@ -259,3 +259,14 @@ label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--t
 .metricas-painel .metrica .m-rotulo { font-size: 14px; }
 .metricas-painel .metrica.destaque .m-valor { font-size: 40px; }
 .painel-nota { margin: 14px 0 0; }
+
+/* ---------- bloqueio de tela ---------- */
+.bloqueio { min-height: calc(100vh - 60px); display: grid; place-items: center; padding: 24px; background: #0f0f0f; }
+.bloqueio-card { max-width: 440px; text-align: center; background: var(--superficie); border: 1px solid var(--borda); border-radius: 16px; padding: 36px 32px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.bloqueio-card h1 { font-size: 22px; margin: 4px 0 0; }
+.bloqueio-card p { color: var(--texto-2); margin: 0 0 8px; }
+.bloqueio-icone { font-size: 44px; }
+.bloqueio-aviso { background: #3a2a10; color: #ffcf70 !important; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+.bloqueio-status { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin-bottom: 12px; }
+.tag-bloqueado { background: var(--vermelho); color: #fff; padding: 4px 10px; border-radius: 4px; font-weight: 600; font-size: 12px; }
+.tag-liberado { background: #1e3a24; color: #8ff0a4; padding: 4px 10px; border-radius: 4px; font-weight: 600; font-size: 12px; }

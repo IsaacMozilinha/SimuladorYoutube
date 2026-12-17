@@ -5,10 +5,11 @@ import Assistir from './pages/Assistir.jsx';
 import Controle from './pages/Controle.jsx';
 import Gabarito from './pages/Gabarito.jsx';
 import Painel from './pages/Painel.jsx';
+import Bloqueio from './components/Bloqueio.jsx';
 
 const ROTAS = [
-  { caminho: '/', rotulo: 'Live Studio', comp: Studio },
-  { caminho: '/painel', rotulo: 'Painel da live ↗', comp: Painel, novaAba: true },
+  { caminho: '/', rotulo: 'Live Studio', comp: Studio, bloqueavel: true },
+  { caminho: '/painel', rotulo: 'Painel da live ↗', comp: Painel, novaAba: true, bloqueavel: true },
   { caminho: '/assistir', rotulo: 'Página do espectador', comp: Assistir },
   { caminho: '/controle', rotulo: 'Controle do teste', comp: Controle },
   { caminho: '/gabarito', rotulo: 'Gabarito', comp: Gabarito },
@@ -53,7 +54,7 @@ export default function App() {
         </div>
         <span className={`conexao ${conectado ? 'ok' : ''}`}>{conectado ? 'Conectado' : 'Sem conexão com o servidor'}</span>
       </nav>
-      <Pagina estado={estado} />
+      {rota.bloqueavel && estado?.bloqueio?.ativo ? <Bloqueio bloqueio={estado.bloqueio} /> : <Pagina estado={estado} />}
       {aviso && <div className="aviso" role="alert">{aviso}</div>}
     </div>
   );

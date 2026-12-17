@@ -54,6 +54,15 @@ export const CENARIOS = {
   superchat: { gatilho: '—', rotulo: 'Super Chat', instantaneo: true, desc: 'Um Super Chat com pergunta.' },
 };
 
+// ---------- bloqueio de tela (sessão derrubada pela plataforma) ----------
+// Simula o EFEITO observado no TikTok: depois de alguns minutos a sessão cai e a tela das métricas some.
+// Não simula detecção de automação: o bloqueio vem por tempo (média configurável) ou por clique no Controle.
+export const TIPOS_BLOQUEIO = {
+  sessao: 'Sessão expirada (pede login)',
+  verificacao: 'Verificação de segurança (confirme que é humano)',
+  desconectado: 'Desconectado (conta aberta em outro lugar)',
+};
+
 const PERMANENCIA_BASE = 240; // segundos médios que um espectador fica
 const MAX_CHAT = 400;
 const MAX_HIST = 20000;
@@ -68,10 +77,17 @@ export class Simulador {
       canal: { ...CANAL_PADRAO },
     };
     this.velocidade = 1;
+    this.bloqueio = {
+      auto: false, mediaMin: 5, modo: 'aleatorio',
+      ativo: false, tipo: null, desde: null, proximoEm: null, sessaoDesde: null, historico: [],
+    };
     this.reset();
   }
 
   reset() {
+    if (this.bloqueio) {
+      Object.assign(this.bloqueio, { ativo: false, tipo: null, desde: null, proximoEm: null, sessaoDesde: null, historico: [] });
+    }
     this.status = 'preparando'; // preparando | aovivo | pausado | encerrada
     this.t = 0;
     this.inicioReal = null;
@@ -422,6 +438,8 @@ export class Simulador {
     this.status = 'aovivo';
     this.inicioReal = Date.now();
     this.log('live', 'Transmissão iniciada.');
+    this.bloqueio.sessaoDesde = Date.now();
+    this.agendarBloqueio();
     this.atividade('sistema', 'A transmissão começou');
   }
 
@@ -533,6 +551,18 @@ export class Simulador {
       }
       case 'cenario': this.aplicarCenario(d.cenario, d.duracaoMin); break;
       case 'pararCenario': this.pararCenario(d.id); break;
+      case 'bloquear': this.bloquear(d.modo, 'manual'); break;
+      case 'desbloquear': this.desbloquear(); break;
+      case 'configBloqueio': {
+        const b = this.bloqueio;
+        if (d.auto != null) b.auto = !!d.auto;
+        if (d.mediaMin != null) b.mediaMin = clamp(Number(d.mediaMin) || 5, 0.5, 120);
+        if (d.modo != null && (d.modo === 'aleatorio' || TIPOS_BLOQUEIO[d.modo])) b.modo = d.modo;
+        b.proximoEm = null;
+        this.agendarBloqueio();
+        this.log('bloqueio', `Bloqueio automático ${b.auto ? `ligado: em média a cada ${b.mediaMin} min (${b.modo})` : 'desligado'}.`);
+        break;
+      }
       default: throw new Error(`Ação desconhecida: ${tipo}`);
     }
   }
@@ -631,10 +661,65 @@ export class Simulador {
     }));
   }
 
+  // ---------- bloqueio ----------
+  noAr() { return this.status === 'aovivo' || this.status === 'pausado'; }
+
+  /** Sorteia quando a sessão atual vai cair: entre 60% e 140% da média (tempo real). */
+  agendarBloqueio() {
+    const b = this.bloqueio;
+    if (!b.auto || b.ativo || !this.noAr()) { if (!b.auto) b.proximoEm = null; return; }
+    b.proximoEm = Date.now() + b.mediaMin * 60000 * (0.6 + rnd() * 0.8);
+  }
+
+  /** Chamado a cada segundo real pelo servidor. */
+  verificarBloqueio() {
+    const b = this.bloqueio;
+    if (!b.ativo && b.auto && this.noAr()) {
+      if (!b.proximoEm) this.agendarBloqueio();
+      else if (Date.now() >= b.proximoEm) this.bloquear(b.modo, 'automático');
+    }
+  }
+
+  bloquear(modo, origem) {
+    const b = this.bloqueio;
+    if (b.ativo) return;
+    if (!this.noAr()) throw new Error('Só dá para bloquear com a transmissão no ar.');
+    const tipos = Object.keys(TIPOS_BLOQUEIO);
+    const tipo = TIPOS_BLOQUEIO[modo] ? modo : escolher(tipos);
+    const agora = Date.now();
+    b.ativo = true; b.tipo = tipo; b.desde = agora; b.proximoEm = null;
+    b.historico.push({ tipo, origem, inicio: new Date(agora).toISOString(), tLive: this.t, sessaoDurouSeg: b.sessaoDesde ? Math.round((agora - b.sessaoDesde) / 1000) : null, bloqueadoSeg: null });
+    if (b.historico.length > 100) b.historico.shift();
+    this.log('bloqueio', `Tela bloqueada (${origem}): ${TIPOS_BLOQUEIO[tipo]}.`);
+  }
+
+  desbloquear() {
+    const b = this.bloqueio;
+    if (!b.ativo) return;
+    const agora = Date.now();
+    const ult = b.historico[b.historico.length - 1];
+    if (ult) ult.bloqueadoSeg = Math.round((agora - b.desde) / 1000);
+    b.ativo = false; b.tipo = null; b.desde = null; b.sessaoDesde = agora;
+    this.log('bloqueio', `Login refeito pelo operador. Tela liberada após ${ult?.bloqueadoSeg ?? 0} s.`);
+    this.agendarBloqueio();
+  }
+
+  bloqueioPublico() {
+    const b = this.bloqueio, agora = Date.now();
+    return {
+      auto: b.auto, mediaMin: b.mediaMin, modo: b.modo, tipos: TIPOS_BLOQUEIO,
+      ativo: b.ativo, tipo: b.tipo,
+      bloqueadoHaSeg: b.ativo ? Math.round((agora - b.desde) / 1000) : null,
+      sessaoHaSeg: !b.ativo && b.sessaoDesde && this.noAr() ? Math.round((agora - b.sessaoDesde) / 1000) : null,
+      proximoEmSeg: b.proximoEm ? Math.max(0, Math.round((b.proximoEm - agora) / 1000)) : null,
+      historico: b.historico.slice(-20),
+    };
+  }
+
   gravarHistorico() {
     if (this.t === 0) return;
     const p = this.calcPainel();
-    this.historico.push(p);
+    this.historico.push({ ...p, telaBloqueada: this.bloqueio.ativo });
     if (this.historico.length > MAX_HIST) this.historico.shift();
     this.serie.push({ t: this.t, v: p.espectadoresAgora });
     if (this.serie.length > 720) this.serie.shift();
@@ -651,6 +736,7 @@ export class Simulador {
       painel,
       real: this.congelado ? this.calcPainel() : painel,
       congelado: this.congelado,
+      bloqueio: this.bloqueioPublico(),
       serie: this.congelado ? this.serie.filter((s) => s.t <= (this.painelCongelado?.tempoLiveSeg ?? 0)) : this.serie,
       chat: this.chat.slice(-150),
       mensagemFixada: this.mensagemFixada,

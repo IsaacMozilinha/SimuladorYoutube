@@ -120,6 +120,8 @@ export class Ponte {
         this.ultimoChatId = 0;
         this.ultimaAtivId = 0;
       }
+      // Tela bloqueada: um coletor real não vê número nenhum, então não envia leitura nem chat
+      if (sim.bloqueio.ativo) { this.status.ultimoErro = 'Tela bloqueada no simulador: nenhuma leitura enviada.'; return; }
       // Leitura do que o painel MOSTRA (se estiver congelado, manda os números congelados, como um coletor real faria)
       const r = await this.chamar('leitura', {
         ...this.identificacao(), liveId: this.liveId, gerarInsights: this.config.gerarInsights,

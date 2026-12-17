@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../sim.js';
+import { api, API_BASE } from '../sim.js';
 import { brl, duracao, hora, int, pct } from '../fmt.js';
 
 /** Valores reais da simulação, para conferir com o que o LiveMetria gravou. */
@@ -31,9 +31,9 @@ export default function Gabarito({ estado }) {
           {estado?.congelado && <b className="erro"> O painel do Studio está congelado agora (cenário G17): a tela mostra valores antigos.</b>}
         </p>
         <div className="linha botoes">
-          <a className="btn azul" href="/api/historico.csv">Baixar CSV</a>
-          <a className="btn" href="/api/pedidos.csv">Baixar pedidos (CSV)</a>
-          <a className="btn" href="/api/historico" download="gabarito_youtube_live.json">Baixar JSON completo</a>
+          <a className="btn azul" href={`${API_BASE}/api/historico.csv`}>Baixar CSV</a>
+          <a className="btn" href={`${API_BASE}/api/pedidos.csv`}>Baixar pedidos (CSV)</a>
+          <a className="btn" href={`${API_BASE}/api/historico`} download="gabarito_youtube_live.json">Baixar JSON completo</a>
           <button className="btn" onClick={copiar} disabled={!gab}>Copiar leitura atual (JSON)</button>
         </div>
       </section>

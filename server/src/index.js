@@ -41,7 +41,7 @@ app.get('/api/historico.csv', (_req, res) => {
   const cols = ['momento', 'tempoLiveSeg', 'espectadoresAgora', 'espectadoresTotal', 'visualizacoes', 'picoEspectadores',
     'gmv', 'pedidos', 'itens', 'carrinhos', 'comentarios', 'curtidas', 'compartilhamentos', 'impressoesProduto',
     'cliquesProduto', 'novosSeguidores', 'tempoMedioSeg', 'produtoFixado', 'estoqueProdutoFixado', 'impressoesLive',
-    'ctrImpressoesPct', 'viewsMais1Min', 'taxaSeguidasPct'];
+    'ctrImpressoesPct', 'viewsMais1Min', 'taxaSeguidasPct', 'telaBloqueada'];
   const esc = (v) => (v == null ? '' : /[;"\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
   const linhas = [cols.join(';'), ...sim.historico.map((h) => cols.map((c) => esc(h[c])).join(';'))];
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -86,6 +86,7 @@ function transmitir() {
 // Relógio: a cada 1 s real, avança "velocidade" segundos simulados
 setInterval(() => {
   for (let i = 0; i < sim.velocidade; i++) sim.passo();
+  sim.verificarBloqueio();
   transmitir();
 }, 1000);
 
