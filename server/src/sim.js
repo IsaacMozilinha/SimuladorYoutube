@@ -61,6 +61,10 @@ export const TIPOS_BLOQUEIO = {
   sessao: 'Sessão expirada (pede login)',
   verificacao: 'Verificação de segurança (confirme que é humano)',
   desconectado: 'Desconectado (conta aberta em outro lugar)',
+  // Conta logada: a página não muda e não aparece aviso nenhum. Os números, o chat e a atividade simplesmente
+  // param no momento do bloqueio; o relógio "Tempo no ar" e o selo AO VIVO continuam andando.
+  // Só quem compara leituras percebe (números idênticos, "Dados atualizados às" parado, chat sem mensagem nova).
+  sutil: 'Sutil (tela normal, dados param sem aviso)',
 };
 
 const PERMANENCIA_BASE = 240; // segundos médios que um espectador fica
@@ -86,6 +90,7 @@ export class Simulador {
 
   reset() {
     if (this.bloqueio) {
+      this.sutil = null;
       Object.assign(this.bloqueio, { ativo: false, tipo: null, desde: null, proximoEm: null, sessaoDesde: null, historico: [] });
     }
     this.status = 'preparando'; // preparando | aovivo | pausado | encerrada
@@ -634,6 +639,7 @@ export class Simulador {
 
   /** O que o painel do Studio mostra agora (congelado, se o cenário G17 estiver ativo). */
   painelVisivel() {
+    if (this.sutil) return this.sutil.painel;
     return this.congelado && this.painelCongelado ? this.painelCongelado : this.calcPainel();
   }
 
@@ -688,6 +694,15 @@ export class Simulador {
     const tipo = TIPOS_BLOQUEIO[modo] ? modo : escolher(tipos);
     const agora = Date.now();
     b.ativo = true; b.tipo = tipo; b.desde = agora; b.proximoEm = null;
+    if (tipo === 'sutil') {
+      // Fotografia do que a tela mostra agora: daqui em diante a tela fica presa nela
+      this.sutil = {
+        painel: this.painelVisivel(),
+        chatAteId: this.chat.at(-1)?.id ?? 0,
+        ativAteId: this.atividades.at(-1)?.id ?? 0,
+        minutos: this.sutil ? this.sutil.minutos : this.congelado && this.minutosCongelados ? this.minutosCongelados : this.minutosAte(this.t),
+      };
+    }
     b.historico.push({ tipo, origem, inicio: new Date(agora).toISOString(), tLive: this.t, sessaoDurouSeg: b.sessaoDesde ? Math.round((agora - b.sessaoDesde) / 1000) : null, bloqueadoSeg: null });
     if (b.historico.length > 100) b.historico.shift();
     this.log('bloqueio', `Tela bloqueada (${origem}): ${TIPOS_BLOQUEIO[tipo]}.`);
@@ -700,6 +715,7 @@ export class Simulador {
     const ult = b.historico[b.historico.length - 1];
     if (ult) ult.bloqueadoSeg = Math.round((agora - b.desde) / 1000);
     b.ativo = false; b.tipo = null; b.desde = null; b.sessaoDesde = agora;
+    this.sutil = null;
     this.log('bloqueio', `Login refeito pelo operador. Tela liberada após ${ult?.bloqueadoSeg ?? 0} s.`);
     this.agendarBloqueio();
   }
@@ -719,7 +735,7 @@ export class Simulador {
   gravarHistorico() {
     if (this.t === 0) return;
     const p = this.calcPainel();
-    this.historico.push({ ...p, telaBloqueada: this.bloqueio.ativo });
+    this.historico.push({ ...p, telaBloqueada: this.bloqueio.ativo, tipoBloqueio: this.bloqueio.tipo });
     if (this.historico.length > MAX_HIST) this.historico.shift();
     this.serie.push({ t: this.t, v: p.espectadoresAgora });
     if (this.serie.length > 720) this.serie.shift();
@@ -734,13 +750,15 @@ export class Simulador {
       momento: this.momento().toISOString(),
       config: this.config,
       painel,
-      real: this.congelado ? this.calcPainel() : painel,
-      congelado: this.congelado,
+      real: this.congelado || this.sutil ? this.calcPainel() : painel,
+      congelado: this.congelado && !this.sutil,
+      // Relógio "Tempo no ar": no bloqueio sutil continua andando (a página parece viva)
+      relogioSeg: this.sutil ? this.t : painel.tempoLiveSeg,
       bloqueio: this.bloqueioPublico(),
-      serie: this.congelado ? this.serie.filter((s) => s.t <= (this.painelCongelado?.tempoLiveSeg ?? 0)) : this.serie,
-      chat: this.chat.slice(-150),
+      serie: this.sutil ? this.serie.filter((x) => x.t <= this.sutil.painel.tempoLiveSeg) : this.congelado ? this.serie.filter((s) => s.t <= (this.painelCongelado?.tempoLiveSeg ?? 0)) : this.serie,
+      chat: (this.sutil ? this.chat.filter((m) => m.id <= this.sutil.chatAteId) : this.chat).slice(-150),
       mensagemFixada: this.mensagemFixada,
-      atividades: this.atividades.slice(-80),
+      atividades: (this.sutil ? this.atividades.filter((a) => a.id <= this.sutil.ativAteId) : this.atividades).slice(-80),
       efeitos: this.efeitos.map((e) => ({ id: e.id, tipo: e.tipo, rotulo: CENARIOS[e.tipo].rotulo, gatilho: CENARIOS[e.tipo].gatilho, restanteSeg: Math.max(0, e.fimT - this.t) })),
       eventos: this.eventos.slice(-80),
       cenarios: CENARIOS,

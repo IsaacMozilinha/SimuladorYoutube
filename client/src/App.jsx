@@ -54,7 +54,7 @@ export default function App() {
         </div>
         <span className={`conexao ${conectado ? 'ok' : ''}`}>{conectado ? 'Conectado' : 'Sem conexão com o servidor'}</span>
       </nav>
-      {rota.bloqueavel && estado?.bloqueio?.ativo ? <Bloqueio bloqueio={estado.bloqueio} /> : <Pagina estado={estado} />}
+      {rota.bloqueavel && estado?.bloqueio?.ativo && estado.bloqueio.tipo !== 'sutil' ? <Bloqueio bloqueio={estado.bloqueio} /> : <Pagina estado={estado} />}
       {aviso && <div className="aviso" role="alert">{aviso}</div>}
     </div>
   );

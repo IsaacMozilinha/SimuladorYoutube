@@ -124,7 +124,10 @@ function BloqueioTela({ bloqueio: b, noAr }) {
       <p className="dica">
         Simula o que acontece no TikTok: depois de alguns minutos a sessão cai e o Live Studio e o Painel da live viram uma
         tela de login, de verificação ou de "desconectado", sem nenhum número. A live continua por trás (o Gabarito segue
-        gravando, com a coluna <code>telaBloqueada</code>). Só o operador libera, aqui embaixo, como o login que só uma pessoa faz.
+        gravando, com as colunas <code>telaBloqueada</code> e <code>tipoBloqueio</code>). Só o operador libera, aqui embaixo, como o login que só uma pessoa faz.
+        <br />No tipo <b>Sutil</b> não aparece tela nenhuma: a página continua igual (AO VIVO, relógio andando, saúde "Excelente"),
+        mas números, chat e atividade ficam presos no instante do bloqueio. Só dá para perceber comparando leituras:
+        números idênticos, "Dados atualizados às" parado no Painel e nenhuma mensagem nova no chat.
       </p>
       <div className="bloqueio-status">
         {b.ativo

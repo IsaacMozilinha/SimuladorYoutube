@@ -10,7 +10,7 @@ export default function Studio({ estado }) {
   const { painel: p, status, config, congelado } = estado;
   const noAr = status === 'aovivo' || status === 'pausado';
   const saude = congelado ? ['Sem dados', 'ruim'] : noAr ? ['Excelente', 'boa'] : ['—', ''];
-  const fixadoHa = estado.fixadoDesdeSeg != null && noAr ? p.tempoLiveSeg - estado.fixadoDesdeSeg : null;
+  const fixadoHa = estado.fixadoDesdeSeg != null && noAr ? estado.relogioSeg - estado.fixadoDesdeSeg : null;
 
   const encerrar = () => { if (confirm('Encerrar a transmissão? Isso finaliza a live no simulador.')) acao('encerrar'); };
 
@@ -26,8 +26,8 @@ export default function Studio({ estado }) {
         </div>
         <div className="topo-meio">
           <span className={`status-pill ${status}`} data-lm="status" data-valor={status}>{STATUS_ROTULO[status]}</span>
-          <span className="relogio" data-lm="tempoLiveSeg" data-valor={p.tempoLiveSeg}>
-            <small>Tempo no ar</small>{duracao(p.tempoLiveSeg)}
+          <span className="relogio" data-lm="tempoLiveSeg" data-valor={estado.relogioSeg}>
+            <small>Tempo no ar</small>{duracao(estado.relogioSeg)}
           </span>
           <span className="relogio"><small>Duração prevista</small>{config.duracaoPrevistaMin} min</span>
           <span className={`saude ${saude[1]}`}><small>Saúde da transmissão</small>{saude[0]}</span>
@@ -48,7 +48,7 @@ export default function Studio({ estado }) {
               <dt>Título</dt><dd data-lm="titulo">{config.titulo}</dd>
               <dt>Visibilidade</dt><dd>Pública</dd>
               <dt>Categoria</dt><dd>Pessoas e blogs · Shopping ativado</dd>
-              <dt>Início</dt><dd>{estado.status === 'preparando' ? '—' : hora(new Date(Date.parse(estado.momento) - p.tempoLiveSeg * 1000).toISOString())}</dd>
+              <dt>Início</dt><dd>{estado.status === 'preparando' ? '—' : hora(new Date(Date.parse(estado.momento) - estado.t * 1000).toISOString())}</dd>
               <dt>Produto fixado</dt>
               <dd data-lm="produtoFixado" data-valor={p.produtoFixado ?? ''}>
                 {p.produtoFixado ?? 'Nenhum'}

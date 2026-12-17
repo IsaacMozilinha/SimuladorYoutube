@@ -26,7 +26,7 @@ export default function Video({ estado, espectador = false }) {
         <div className="video-topo">
           <span className="selo-aovivo">AO VIVO</span>
           <span className="video-chip">👁 {int(painel.espectadoresAgora)}</span>
-          {!espectador && <span className="video-chip">{duracao(painel.tempoLiveSeg)}</span>}
+          {!espectador && <span className="video-chip">{duracao(estado.relogioSeg)}</span>}
         </div>
       )}
       {noAr && fix && (

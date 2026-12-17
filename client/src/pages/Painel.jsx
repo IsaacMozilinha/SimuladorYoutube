@@ -24,7 +24,7 @@ export default function Painel({ estado }) {
         <div className="topo-meio">
           <h1 className="painel-titulo">Painel da live</h1>
           <span className={`status-pill ${status}`} data-lm="status" data-valor={status}>{STATUS_ROTULO[status]}</span>
-          <span className="relogio" data-lm="tempoLiveSeg" data-valor={p.tempoLiveSeg}><small>Tempo no ar</small>{duracao(p.tempoLiveSeg)}</span>
+          <span className="relogio" data-lm="tempoLiveSeg" data-valor={estado.relogioSeg}><small>Tempo no ar</small>{duracao(estado.relogioSeg)}</span>
           <span className="relogio" data-lm="momento" data-valor={p.momento}><small>Dados atualizados às</small>{status === 'preparando' ? '—' : hora(p.momento)}</span>
           {congelado && <span className="tag-alerta">Os dados pararam de atualizar</span>}
         </div>

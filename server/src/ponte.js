@@ -121,7 +121,8 @@ export class Ponte {
         this.ultimaAtivId = 0;
       }
       // Tela bloqueada: um coletor real não vê número nenhum, então não envia leitura nem chat
-      if (sim.bloqueio.ativo) { this.status.ultimoErro = 'Tela bloqueada no simulador: nenhuma leitura enviada.'; return; }
+      // (no bloqueio sutil a tela parece normal: o coletor continua enviando, só que os números presos)
+      if (sim.bloqueio.ativo && sim.bloqueio.tipo !== 'sutil') { this.status.ultimoErro = 'Tela bloqueada no simulador: nenhuma leitura enviada.'; return; }
       // Leitura do que o painel MOSTRA (se estiver congelado, manda os números congelados, como um coletor real faria)
       const r = await this.chamar('leitura', {
         ...this.identificacao(), liveId: this.liveId, gerarInsights: this.config.gerarInsights,
@@ -138,8 +139,10 @@ export class Ponte {
   async enviarChat() {
     if (!this.config.enviarChat || !this.liveId) return;
     const sim = this.sim;
-    const msgs = sim.chat.filter((m) => m.id > this.ultimoChatId && !m.removida && m.tipo !== 'canal');
-    const ativ = sim.atividades.filter((a) => a.id > this.ultimaAtivId && ['entrada', 'inscrito', 'membro', 'superchat'].includes(a.tipo));
+    const limite = sim.sutil ? sim.sutil.chatAteId : Infinity;
+    const limiteAtiv = sim.sutil ? sim.sutil.ativAteId : Infinity;
+    const msgs = sim.chat.filter((m) => m.id <= limite && m.id > this.ultimoChatId && !m.removida && m.tipo !== 'canal');
+    const ativ = sim.atividades.filter((a) => a.id <= limiteAtiv && a.id > this.ultimaAtivId && ['entrada', 'inscrito', 'membro', 'superchat'].includes(a.tipo));
     if (!msgs.length && !ativ.length) return;
     const r = await this.chamar('chat', {
       ...this.identificacao(), liveId: this.liveId,
