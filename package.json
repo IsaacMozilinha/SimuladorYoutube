@@ -1,0 +1,15 @@
+{
+  "name": "simulador-youtube-live",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simulador de live shopping no YouTube para testar a coleta do LiveMetria",
+  "scripts": {
+    "instalar": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -n api,web -c red,cyan \"npm start --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

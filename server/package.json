@@ -1,0 +1,16 @@
+{
+  "name": "simulador-youtube-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "_obs": "o npm run dev da raiz usa start (sem --watch): o --watch no Windows reinicia sozinho e zera a live",
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}
